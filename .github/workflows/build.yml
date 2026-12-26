@@ -22,6 +22,11 @@ jobs:
             pkg-config zlib1g-dev libncurses5-dev \
             libffi-dev libssl-dev
 
+      - name: Set Java 17
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_X64/bin" >> "$GITHUB_PATH"
+
       - name: Install Buildozer
         run: |
           python3 -m venv venv
@@ -42,7 +47,6 @@ jobs:
           sed -i 's/^fullscreen = .*/fullscreen = 1/' buildozer.spec
           sed -i 's/^android.accept_sdk_license = .*/android.accept_sdk_license = True/' buildozer.spec
           sed -i 's/^android.api = .*/android.api = 35/' buildozer.spec
-          sed -i 's/^android.skip_update = .*/android.skip_update = True/' buildozer.spec
 
       - name: Install Android SDK
         run: |
@@ -53,12 +57,13 @@ jobs:
           mkdir -p "$SDK/tools/bin"
           mv "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
           ln -sf "$SDK/cmdline-tools/latest/bin/sdkmanager" "$SDK/tools/bin/sdkmanager"
-          yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" --licenses
+          yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" --licenses || true
           "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" --channel=0 "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build APK
         run: |
           source venv/bin/activate
+          java -version
           buildozer -v android debug
 
       - name: Upload APK
