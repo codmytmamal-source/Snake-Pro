@@ -1,0 +1,53 @@
+name: Build Snake APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system packages
+        run: |
+          sudo apt update
+          sudo apt install -y \
+            git zip unzip openjdk-17-jdk \
+            python3-pip python3-venv \
+            build-essential autoconf libtool \
+            pkg-config zlib1g-dev libncurses5-dev \
+            libffi-dev libssl-dev
+
+      - name: Install Buildozer
+        run: |
+          python3 -m venv venv
+          source venv/bin/activate
+          pip install --upgrade pip setuptools wheel
+          pip install buildozer cython==0.29.36
+
+      - name: Configure Android project
+        run: |
+          source venv/bin/activate
+          buildozer init
+          sed -i 's/^title = .*/title = Snake Pro/' buildozer.spec
+          sed -i 's/^package.name = .*/package.name = snakepro/' buildozer.spec
+          sed -i 's/^package.domain = .*/package.domain = org.snakepro/' buildozer.spec
+          sed -i 's/^source.include_exts = .*/source.include_exts = py,txt,ttf,png,jpg/' buildozer.spec
+          sed -i 's/^requirements = .*/requirements = python3,pygame/' buildozer.spec
+          sed -i 's/^orientation = .*/orientation = portrait/' buildozer.spec
+          sed -i 's/^fullscreen = .*/fullscreen = 1/' buildozer.spec
+          sed -i 's/^android.accept_sdk_license = .*/android.accept_sdk_license = True/' buildozer.spec
+
+      - name: Build APK
+        run: |
+          source venv/bin/activate
+          buildozer -v android debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Snake-Pro-APK
+          path: bin/*.apk
