@@ -1,3 +1,4 @@
+
 name: Build Snake APK
 
 on:
@@ -15,7 +16,7 @@ jobs:
         run: |
           sudo apt update
           sudo apt install -y \
-            git zip unzip openjdk-17-jdk \
+            git zip unzip curl openjdk-17-jdk \
             python3-pip python3-venv \
             build-essential autoconf libtool \
             pkg-config zlib1g-dev libncurses5-dev \
@@ -40,6 +41,20 @@ jobs:
           sed -i 's/^orientation = .*/orientation = portrait/' buildozer.spec
           sed -i 's/^fullscreen = .*/fullscreen = 1/' buildozer.spec
           sed -i 's/^android.accept_sdk_license = .*/android.accept_sdk_license = True/' buildozer.spec
+          sed -i 's/^android.api = .*/android.api = 35/' buildozer.spec
+          sed -i 's/^android.skip_update = .*/android.skip_update = True/' buildozer.spec
+
+      - name: Install Android SDK
+        run: |
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$SDK/cmdline-tools"
+          curl -L https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/tools.zip
+          unzip -q /tmp/tools.zip -d "$SDK/cmdline-tools"
+          mkdir -p "$SDK/tools/bin"
+          mv "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
+          ln -sf "$SDK/cmdline-tools/latest/bin/sdkmanager" "$SDK/tools/bin/sdkmanager"
+          yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" --licenses
+          "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" --channel=0 "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build APK
         run: |
